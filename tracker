@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduTrack — Educator Attendance Management</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #0f1f3d;
+    --navy-mid: #1a3260;
+    --navy-light: #2a4a8a;
+    --teal: #00b4a0;
+    --teal-light: #e0f7f5;
+    --amber: #f59e0b;
+    --amber-light: #fef3c7;
+    --red: #ef4444;
+    --red-light: #fee2e2;
+    --green: #10b981;
+    --green-light: #d1fae5;
+    --sky: #3b82f6;
+    --sky-light: #dbeafe;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --surface3: #f1f5f9;
+    --border: #e2e8f0;
+    --border2: #cbd5e1;
+    --text: #0f172a;
+    --text2: #475569;
+    --text3: #94a3b8;
+    --shadow: 0 1px 3px rgba(15,31,61,0.08), 0 1px 2px rgba(15,31,61,0.04);
+    --shadow-md: 0 4px 16px rgba(15,31,61,0.1);
+    --r: 10px;
+    --r-lg: 16px;
+    --font-display: 'DM Serif Display', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 15px; }
+  body { font-family: var(--font-body); background: var(--surface2); color: var(--text); min-height: 100vh; display: flex; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 240px; min-height: 100vh; background: var(--navy);
+    display: flex; flex-direction: column; flex-shrink: 0; position: fixed; left: 0; top: 0; bottom: 0; z-index: 50;
+  }
+  .sidebar-logo {
+    padding: 1.5rem 1.25rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .logo-mark { font-family: var(--font-display); font-size: 22px; color: #fff; letter-spacing: -0.5px; }
+  .logo-sub { font-size: 11px; color: rgba(255,255,255,0.45); font-weight: 400; letter-spacing: 0.5px; text-transform: uppercase; margin-top: 2px; }
+
+  .role-switcher { margin: 1rem 1.25rem 0; }
+  .role-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.35); margin-bottom: 6px; font-weight: 600; }
+  .role-select { width: 100%; padding: 7px 10px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-size: 13px; font-family: var(--font-body); cursor: pointer; }
+  .role-select option { background: var(--navy); }
+
+  .nav { flex: 1; padding: 1rem 0.75rem; overflow-y: auto; }
+  .nav-section { margin-bottom: 1.5rem; }
+  .nav-section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.35); font-weight: 600; padding: 0 0.5rem; margin-bottom: 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: 400;
+    color: rgba(255,255,255,0.6); transition: all 0.15s; margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.9); }
+  .nav-item.active { background: rgba(0,180,160,0.18); color: var(--teal); font-weight: 500; }
+  .nav-icon { width: 18px; height: 18px; opacity: 0.9; flex-shrink: 0; }
+  .nav-badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px; }
+
+  .sidebar-footer { padding: 1rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.08); }
+  .user-avatar-row { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--teal); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; flex-shrink: 0; }
+  .user-name { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.85); }
+  .user-role { font-size: 11px; color: rgba(255,255,255,0.4); }
+
+  /* MAIN */
+  .main { margin-left: 240px; flex: 1; min-height: 100vh; }
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 2rem; height: 60px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 40;
+  }
+  .topbar-title { font-family: var(--font-display); font-size: 20px; color: var(--navy); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .date-chip { font-size: 12px; color: var(--text2); background: var(--surface3); padding: 5px 12px; border-radius: 99px; font-weight: 500; }
+  .notif-btn { width: 36px; height: 36px; border-radius: 8px; background: var(--surface3); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative; }
+  .notif-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: var(--red); border-radius: 50%; border: 2px solid #fff; }
+
+  .page-content { padding: 2rem; display: none; }
+  .page-content.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+  .card-header { padding: 1.125rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-body { padding: 1.5rem; }
+
+  /* METRICS GRID */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1.25rem 1.5rem; box-shadow: var(--shadow); }
+  .metric-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 0.875rem; }
+  .metric-val { font-size: 28px; font-weight: 600; color: var(--navy); line-height: 1; margin-bottom: 4px; }
+  .metric-label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .metric-delta { font-size: 11px; margin-top: 6px; font-weight: 500; }
+  .delta-up { color: var(--red); }
+  .delta-down { color: var(--green); }
+
+  /* STATUS BADGES */
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; }
+  .badge-present { background: var(--green-light); color: #065f46; }
+  .badge-absent { background: var(--red-light); color: #991b1b; }
+  .badge-late { background: var(--amber-light); color: #92400e; }
+  .badge-leave { background: var(--sky-light); color: #1e40af; }
+  .badge-pending { background: var(--amber-light); color: #92400e; }
+  .badge-approved { background: var(--green-light); color: #065f46; }
+  .badge-rejected { background: var(--red-light); color: #991b1b; }
+  .badge-official { background: #f3e8ff; color: #6b21a8; }
+
+  /* TABLE */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text3); padding: 10px 14px; text-align: left; background: var(--surface3); border-bottom: 1px solid var(--border); }
+  thead th:first-child { border-radius: 8px 0 0 0; }
+  thead th:last-child { border-radius: 0 8px 0 0; }
+  tbody td { padding: 11px 14px; font-size: 13.5px; color: var(--text); border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface2); }
+
+  /* FORMS */
+  .form-group { margin-bottom: 1rem; }
+  .form-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .form-control { width: 100%; padding: 9px 12px; border: 1.5px solid var(--border2); border-radius: 8px; font-size: 13.5px; font-family: var(--font-body); color: var(--text); background: var(--surface); transition: border 0.15s; outline: none; }
+  .form-control:focus { border-color: var(--teal); }
+  .form-control::placeholder { color: var(--text3); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 600; font-family: var(--font-body); cursor: pointer; border: none; transition: all 0.15s; }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-primary:hover { background: var(--navy-mid); }
+  .btn-teal { background: var(--teal); color: #fff; }
+  .btn-teal:hover { background: #009e8c; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border2); color: var(--text); }
+  .btn-outline:hover { background: var(--surface3); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-ghost { background: transparent; color: var(--text2); border: none; padding: 5px 10px; }
+  .btn-ghost:hover { background: var(--surface3); }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-success:hover { background: #059669; }
+
+  /* ATTENDANCE MARK */
+  .att-grid { display: grid; gap: 0; }
+  .att-row { display: grid; grid-template-columns: 2fr 1fr 1fr repeat(4, auto) 1.5fr; align-items: center; gap: 0; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+  .att-row:last-child { border-bottom: none; }
+  .att-row:hover { background: var(--surface2); }
+  .att-row-header { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text3); background: var(--surface3); border-radius: 8px 8px 0 0; }
+  .att-btn { padding: 5px 11px; border-radius: 6px; border: 1.5px solid; font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--font-body); transition: all 0.15s; }
+  .att-btn.present { border-color: var(--green); color: var(--green); background: transparent; }
+  .att-btn.present.sel { background: var(--green); color: #fff; }
+  .att-btn.absent { border-color: var(--red); color: var(--red); background: transparent; }
+  .att-btn.absent.sel { background: var(--red); color: #fff; }
+  .att-btn.late { border-color: var(--amber); color: var(--amber); background: transparent; }
+  .att-btn.late.sel { background: var(--amber); color: #fff; }
+  .att-btn.leave { border-color: var(--sky); color: var(--sky); background: transparent; }
+  .att-btn.leave.sel { background: var(--sky); color: #fff; }
+
+  /* CHARTS */
+  .chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* LEAVE CARDS */
+  .leave-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1.25rem; margin-bottom: 0.75rem; box-shadow: var(--shadow); }
+  .leave-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .leave-type { font-weight: 600; font-size: 14px; color: var(--navy); }
+  .leave-meta { font-size: 12.5px; color: var(--text2); margin-top: 3px; }
+  .leave-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+  /* NOTIFICATION PANEL */
+  .notif-panel { position: fixed; right: 0; top: 60px; width: 340px; background: var(--surface); border-left: 1px solid var(--border); height: calc(100vh - 60px); z-index: 45; padding: 1.25rem; overflow-y: auto; transform: translateX(100%); transition: transform 0.25s; }
+  .notif-panel.open { transform: translateX(0); }
+  .notif-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .notif-desc { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .notif-time { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,31,61,0.4); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-md); width: 540px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+  .modal-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-family: var(--font-display); font-size: 18px; color: var(--navy); }
+  .modal-close { width: 30px; height: 30px; border-radius: 6px; background: var(--surface3); border: none; cursor: pointer; font-size: 16px; color: var(--text2); display: flex; align-items: center; justify-content: center; }
+  .modal-body { padding: 1.5rem; }
+  .modal-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; background: var(--surface3); border-radius: 10px; padding: 4px; margin-bottom: 1.5rem; }
+  .tab { flex: 1; text-align: center; padding: 7px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text2); background: transparent; border: none; font-family: var(--font-body); transition: all 0.15s; }
+  .tab.active { background: var(--surface); color: var(--navy); font-weight: 600; box-shadow: var(--shadow); }
+
+  /* LEAVE BALANCE BARS */
+  .balance-bar { height: 8px; background: var(--surface3); border-radius: 99px; overflow: hidden; margin-top: 5px; }
+  .balance-fill { height: 100%; border-radius: 99px; }
+
+  /* DEPT BADGE */
+  .dept-chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--surface3); color: var(--text2); }
+
+  /* CALENDAR */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-day { aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; position: relative; }
+  .cal-day:hover { background: var(--surface3); }
+  .cal-day.today { background: var(--navy); color: #fff; font-weight: 600; }
+  .cal-day.has-absent { background: var(--red-light); color: #991b1b; font-weight: 600; }
+  .cal-day.has-leave { background: var(--sky-light); color: #1e40af; }
+  .cal-day.holiday { background: var(--amber-light); color: #92400e; font-weight: 500; }
+  .cal-day.other-month { color: var(--text3); }
+  .cal-header { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text3); text-align: center; padding: 4px; }
+
+  /* GPS CARD */
+  .gps-card { background: linear-gradient(135deg, var(--navy), var(--navy-mid)); color: #fff; border-radius: var(--r-lg); padding: 1.5rem; margin-bottom: 1rem; }
+  .gps-status { display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem; }
+  .gps-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.6;transform:scale(1.2)} }
+
+  /* PROGRESS */
+  .progress { height: 6px; background: var(--surface3); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; background: var(--teal); }
+
+  /* REPORT SUMMARY BOX */
+  .report-box { background: var(--surface3); border-radius: var(--r); padding: 1rem; margin-bottom: 1rem; }
+  .report-box-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text3); margin-bottom: 0.5rem; }
+
+  /* ALERT BOX */
+  .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 0.75rem; display: flex; align-items: flex-start; gap: 8px; }
+  .alert-warning { background: var(--amber-light); color: #92400e; border: 1px solid #fde68a; }
+  .alert-danger { background: var(--red-light); color: #991b1b; border: 1px solid #fca5a5; }
+  .alert-info { background: var(--sky-light); color: #1e40af; border: 1px solid #bfdbfe; }
+  .alert-success { background: var(--green-light); color: #065f46; border: 1px solid #6ee7b7; }
+
+  /* PATTERN INSIGHTS */
+  .insight-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .insight-row:last-child { border-bottom: none; }
+
+  /* UPLOAD */
+  .upload-zone { border: 2px dashed var(--border2); border-radius: var(--r); padding: 2rem; text-align: center; color: var(--text2); font-size: 13px; cursor: pointer; transition: border 0.15s; }
+  .upload-zone:hover { border-color: var(--teal); color: var(--teal); }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .sidebar { width: 60px; }
+    .sidebar-logo, .nav-section-label, .nav-item span, .sidebar-footer, .role-switcher { display: none; }
+    .nav-item { justify-content: center; padding: 10px; }
+    .main { margin-left: 60px; }
+    .metrics { grid-template-columns: repeat(2,1fr); }
+    .chart-grid { grid-template-columns: 1fr; }
+    .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    .att-row { grid-template-columns: 2fr repeat(4, auto); }
+    .att-row > *:nth-child(2), .att-row > *:nth-child(3), .att-row > *:last-child { display: none; }
+  }
+
+  .section-hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">EduTrack</div>
+    <div class="logo-sub">Attendance Management</div>
+  </div>
+
+  <div class="role-switcher">
+    <div class="role-label">Logged in as</div>
+    <select class="role-select" id="roleSelect" onchange="switchRole(this.value)">
+      <option value="admin">Admin (Principal)</option>
+      <option value="hod">HOD</option>
+      <option value="educator">Educator</option>
+    </select>
+  </div>
+
+  <nav class="nav" id="mainNav">
+    <div class="nav-section">
+      <div class="nav-section-label">Overview</div>
+      <div class="nav-item active" onclick="navigate('dashboard', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="navigate('attendance', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        <span>Daily Attendance</span>
+      </div>
+      <div class="nav-item" onclick="navigate('calendar', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Calendar</span>
+      </div>
+    </div>
+
+    <div class="nav-section" id="adminSection">
+      <div class="nav-section-label">Management</div>
+      <div class="nav-item" onclick="navigate('leave', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Leave Requests</span>
+        <span class="nav-badge" id="leaveCountBadge">3</span>
+      </div>
+      <div class="nav-item" onclick="navigate('reports', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Reports & Analytics</span>
+      </div>
+      <div class="nav-item admin-only" onclick="navigate('educators', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        <span>Educators</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-label">My Account</div>
+      <div class="nav-item" onclick="navigate('myleave', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>My Leave</span>
+      </div>
+      <div class="nav-item" onclick="navigate('notifications', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <span>Notifications</span>
+        <span class="nav-badge">5</span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-avatar-row">
+      <div class="avatar" id="userAvatar">PA</div>
+      <div>
+        <div class="user-name" id="userName">Principal Admin</div>
+        <div class="user-role" id="userRoleLabel">Administrator</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div class="date-chip" id="todayDate"></div>
+      <button class="notif-btn" onclick="toggleNotifPanel()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <span class="notif-dot"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD PAGE -->
+  <div class="page-content active" id="page-dashboard">
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-icon" style="background:#e0f7f5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00b4a0" stroke-width="2.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+        <div class="metric-val">42</div>
+        <div class="metric-label">Total Educators</div>
+        <div class="metric-delta delta-down">↑ 2 new this term</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon" style="background:#d1fae5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+        <div class="metric-val">36</div>
+        <div class="metric-label">Present Today</div>
+        <div class="metric-delta delta-down">85.7% attendance rate</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon" style="background:#fee2e2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+        <div class="metric-val">4</div>
+        <div class="metric-label">Absent Today</div>
+        <div class="metric-delta delta-up">↑ 2 vs yesterday</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon" style="background:#dbeafe"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div class="metric-val">3</div>
+        <div class="metric-label">Pending Leaves</div>
+        <div class="metric-delta" style="color:var(--text3)">Awaiting approval</div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Weekly Absenteeism Trend</span>
+          <select class="form-control" style="width:120px;padding:5px 8px;font-size:12px" onchange="updateWeeklyChart(this.value)">
+            <option>This Week</option>
+            <option>Last Week</option>
+            <option>This Month</option>
+          </select>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap"><canvas id="weeklyChart"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Absence by Reason</span></div>
+        <div class="card-body">
+          <div class="chart-wrap"><canvas id="reasonChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Department Overview</span>
+        </div>
+        <div class="card-body" style="padding-top:0.75rem">
+          <div id="deptOverview"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Alerts & Notifications</span></div>
+        <div class="card-body" style="padding-top:0.75rem">
+          <div class="alert alert-danger">⚠️ <div><strong>Themba Khumalo</strong> has exceeded 10 days absent this term.</div></div>
+          <div class="alert alert-warning">🔔 <div>3 educators have unsubmitted attendance for yesterday.</div></div>
+          <div class="alert alert-warning">📋 <div><strong>Zanele Mokoena</strong> — 3rd Monday absence this month.</div></div>
+          <div class="alert alert-info">ℹ️ <div>Grade 10 Science has no cover educator for Periods 3–4 today.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Today's Attendance — <span id="todayDateCard"></span></span>
+        <button class="btn btn-teal btn-sm" onclick="navigate('attendance', document.querySelector('.nav-item:nth-child(2)'))">Mark Attendance</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Educator</th><th>Department</th><th>Status</th><th>Check-in</th><th>Reason</th></tr></thead>
+          <tbody id="todayAttTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATTENDANCE PAGE -->
+  <div class="page-content" id="page-attendance">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:12px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input type="date" class="form-control" id="attDate" style="width:170px" value="">
+        <select class="form-control" style="width:170px" id="attDeptFilter" onchange="filterAttendance()">
+          <option value="">All Departments</option>
+          <option>Mathematics</option><option>Science</option><option>Languages</option>
+          <option>Social Studies</option><option>Arts</option><option>PE</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="markAll('present')">✓ Mark All Present</button>
+        <button class="btn btn-teal" onclick="saveAttendance()">Save Attendance</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="att-row att-row-header">
+        <div>Educator</div><div>Dept</div><div>Grade</div>
+        <div>Present</div><div>Absent</div><div>Late</div><div>Leave</div>
+        <div>Notes</div>
+      </div>
+      <div id="attList"></div>
+    </div>
+  </div>
+
+  <!-- LEAVE PAGE -->
+  <div class="page-content" id="page-leave">
+    <div style="display:flex;gap:10px;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center">
+      <select class="form-control" style="width:160px" id="leaveStatusFilter" onchange="renderLeaveRequests()">
+        <option value="">All Requests</option>
+        <option value="Pending">Pending</option>
+        <option value="Approved">Approved</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+      <select class="form-control" style="width:160px" id="leaveDeptFilter" onchange="renderLeaveRequests()">
+        <option value="">All Departments</option>
+        <option>Mathematics</option><option>Science</option><option>Languages</option>
+        <option>Social Studies</option><option>Arts</option><option>PE</option>
+      </select>
+      <button class="btn btn-teal" style="margin-left:auto" onclick="openLeaveModal()">+ Apply for Leave</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem">
+      <div id="leaveList"></div>
+      <div>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="card-header"><span class="card-title">Leave Balances</span></div>
+          <div class="card-body" id="leaveBalances"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Leave Calendar</span></div>
+          <div class="card-body">
+            <div id="leaveMiniCal"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORTS PAGE -->
+  <div class="page-content" id="page-reports">
+    <div class="tabs">
+      <button class="tab active" onclick="switchReportTab('individual', this)">Individual</button>
+      <button class="tab" onclick="switchReportTab('department', this)">Department</button>
+      <button class="tab" onclick="switchReportTab('monthly', this)">Monthly</button>
+      <button class="tab" onclick="switchReportTab('patterns', this)">Patterns</button>
+    </div>
+
+    <div id="report-individual">
+      <div style="display:flex;gap:10px;margin-bottom:1.5rem;flex-wrap:wrap">
+        <select class="form-control" style="width:220px" id="reportEducator" onchange="renderIndividualReport()">
+          <option value="">Select educator...</option>
+        </select>
+        <select class="form-control" style="width:140px" id="reportTerm">
+          <option>Term 1 2025</option><option>Term 2 2025</option><option>Full Year 2025</option>
+        </select>
+        <button class="btn btn-outline" onclick="exportPDF()">↓ Export PDF</button>
+        <button class="btn btn-outline" onclick="exportExcel()">↓ Export Excel</button>
+      </div>
+      <div id="individualReportContent"></div>
+    </div>
+
+    <div id="report-department" style="display:none">
+      <div style="margin-bottom:1.5rem">
+        <div class="chart-wrap"><canvas id="deptChart"></canvas></div>
+      </div>
+      <div class="card"><div class="tbl-wrap"><table>
+        <thead><tr><th>Department</th><th>Total Educators</th><th>Total Days Absent</th><th>Avg Days/Educator</th><th>Rate</th><th>Status</th></tr></thead>
+        <tbody id="deptReportTable"></tbody>
+      </table></div></div>
+    </div>
+
+    <div id="report-monthly" style="display:none">
+      <div class="chart-grid">
+        <div class="card"><div class="card-header"><span class="card-title">Monthly Absenteeism Rate</span></div>
+          <div class="card-body"><div class="chart-wrap"><canvas id="monthlyChart"></canvas></div></div>
+        </div>
+        <div class="card"><div class="card-header"><span class="card-title">Term Summary</span></div>
+          <div class="card-body" id="termSummary"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="report-patterns" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Day-of-Week Patterns</span></div>
+          <div class="card-body"><div class="chart-wrap"><canvas id="dowChart"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Frequent Absentees</span></div>
+          <div class="card-body" id="frequentAbsentees"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:1rem">
+        <div class="card-header"><span class="card-title">Pattern Insights</span></div>
+        <div class="card-body">
+          <div class="insight-row"><span>Monday absences significantly higher than other days</span><span class="badge badge-absent">High Risk</span></div>
+          <div class="insight-row"><span>Sick leave spikes during winter months (June–July)</span><span class="badge badge-leave">Seasonal</span></div>
+          <div class="insight-row"><span>Themba Khumalo — 4 consecutive Mondays absent in Q2</span><span class="badge badge-absent">Pattern</span></div>
+          <div class="insight-row"><span>Science department has 2× higher absenteeism than average</span><span class="badge badge-late">Watch</span></div>
+          <div class="insight-row"><span>Professional development leave concentrated in Term 2</span><span class="badge badge-leave">Normal</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALENDAR PAGE -->
+  <div class="page-content" id="page-calendar">
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:12px">
+            <button class="btn btn-ghost btn-sm" onclick="changeMonth(-1)">‹</button>
+            <span class="card-title" id="calMonthLabel"></span>
+            <button class="btn btn-ghost btn-sm" onclick="changeMonth(1)">›</button>
+          </div>
+          <div style="display:flex;gap:8px;font-size:12px;flex-wrap:wrap">
+            <span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:3px;background:var(--red-light);display:inline-block"></span>Absent</span>
+            <span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:3px;background:var(--sky-light);display:inline-block"></span>Leave</span>
+            <span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:3px;background:var(--amber-light);display:inline-block"></span>Holiday</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="card-header"><span class="card-title">School Terms 2025</span></div>
+          <div class="card-body">
+            <div class="report-box"><div class="report-box-title">Term 1</div><div style="font-size:13px">15 Jan – 28 Mar (50 days)</div></div>
+            <div class="report-box"><div class="report-box-title">Term 2</div><div style="font-size:13px">7 Apr – 27 Jun (53 days)</div></div>
+            <div class="report-box"><div class="report-box-title">Term 3</div><div style="font-size:13px">22 Jul – 26 Sep (46 days)</div></div>
+            <div class="report-box"><div class="report-box-title">Term 4</div><div style="font-size:13px">6 Oct – 5 Dec (46 days)</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Public Holidays</span></div>
+          <div class="card-body">
+            <div class="insight-row"><span style="font-size:13px">Freedom Day</span><span style="font-size:12px;color:var(--text2)">27 Apr</span></div>
+            <div class="insight-row"><span style="font-size:13px">Workers' Day</span><span style="font-size:12px;color:var(--text2)">1 May</span></div>
+            <div class="insight-row"><span style="font-size:13px">Youth Day</span><span style="font-size:12px;color:var(--text2)">16 Jun</span></div>
+            <div class="insight-row"><span style="font-size:13px">National Women's Day</span><span style="font-size:12px;color:var(--text2)">9 Aug</span></div>
+            <div class="insight-row"><span style="font-size:13px">Heritage Day</span><span style="font-size:12px;color:var(--text2)">24 Sep</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MY LEAVE PAGE -->
+  <div class="page-content" id="page-myleave">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:1.5rem">
+      <button class="btn btn-teal" onclick="openLeaveModal()">+ Apply for Leave</button>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem">
+      <div>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="card-header"><span class="card-title">My Leave History</span></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th></tr></thead>
+            <tbody id="myLeaveTable"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">My Leave Balance</span></div>
+        <div class="card-body" id="myLeaveBalance"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDUCATORS PAGE -->
+  <div class="page-content" id="page-educators">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:1.5rem">
+      <button class="btn btn-teal" onclick="openAddEducatorModal()">+ Add Educator</button>
+    </div>
+    <div class="card">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Educator</th><th>Department</th><th>Grade</th><th>Days Absent (YTD)</th><th>Rate</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="educatorsTable"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS PAGE -->
+  <div class="page-content" id="page-notifications">
+    <div class="card">
+      <div class="card-header"><span class="card-title">All Notifications</span></div>
+      <div class="card-body">
+        <div class="alert alert-danger">⚠️ <div><strong>Themba Khumalo</strong> — 12 days absent. Exceeds 10-day threshold for mandatory HR review.</div></div>
+        <div class="alert alert-warning">🔔 <div><strong>3 educators</strong> have unsubmitted attendance for 9 Apr 2025.</div></div>
+        <div class="alert alert-warning">📋 <div><strong>Zanele Mokoena</strong> — Pattern detected: 3rd Monday absence this month. (14 Apr, 7 Apr, 28 Mar)</div></div>
+        <div class="alert alert-info">📝 <div><strong>Leave request</strong> from Fatima Hendricks is awaiting your approval.</div></div>
+        <div class="alert alert-info">📝 <div><strong>Leave request</strong> from Sipho Nkosi is awaiting your approval.</div></div>
+        <div class="alert alert-success">✓ <div><strong>Attendance saved</strong> — Daily attendance for 8 Apr 2025 has been recorded for all departments.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION SIDE PANEL -->
+<div class="notif-panel" id="notifPanel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+    <div style="font-size:15px;font-weight:600">Notifications</div>
+    <button class="btn btn-ghost btn-sm" onclick="toggleNotifPanel()">✕</button>
+  </div>
+  <div class="notif-item"><div class="notif-title">⚠️ Critical: Themba Khumalo</div><div class="notif-desc">12 days absent — HR review required</div><div class="notif-time">Today, 08:15</div></div>
+  <div class="notif-item"><div class="notif-title">📋 Leave Request Pending</div><div class="notif-desc">Fatima Hendricks — Medical leave 14–16 Apr</div><div class="notif-time">Today, 07:42</div></div>
+  <div class="notif-item"><div class="notif-title">🔔 Attendance Reminder</div><div class="notif-desc">3 educators haven't marked attendance for yesterday</div><div class="notif-time">Yesterday, 17:00</div></div>
+  <div class="notif-item"><div class="notif-title">📋 Leave Request Pending</div><div class="notif-desc">Sipho Nkosi — Professional development 17 Apr</div><div class="notif-time">Yesterday, 14:20</div></div>
+  <div class="notif-item"><div class="notif-title">📊 Monday Pattern Alert</div><div class="notif-desc">Zanele Mokoena: 3rd Monday absence this month</div><div class="notif-time">8 Apr, 09:00</div></div>
+</div>
+
+<!-- LEAVE MODAL -->
+<div class="modal-overlay" id="leaveModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Apply for Leave</div>
+      <button class="modal-close" onclick="closeModal('leaveModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row" id="adminLeaveField">
+        <div class="form-group">
+          <label class="form-label">Educator</label>
+          <select class="form-control" id="leaveEducatorSel"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Leave Type</label>
+          <select class="form-control" id="leaveType">
+            <option>Sick Leave</option><option>Family Responsibility</option>
+            <option>Annual Leave</option><option>Official Duties</option>
+            <option>Maternity / Paternity</option><option>Unpaid Leave</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">From Date</label><input type="date" class="form-control" id="leaveFrom"></div>
+        <div class="form-group"><label class="form-label">To Date</label><input type="date" class="form-control" id="leaveTo"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Reason / Description</label>
+        <textarea class="form-control" id="leaveDesc" rows="3" placeholder="Describe the reason for leave..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Supporting Document</label>
+        <div class="upload-zone" onclick="alert('File upload: In a live app this would open file picker. Supports PDF, JPG, PNG.')">
+          📎 Click to upload medical certificate or supporting document<br>
+          <span style="font-size:11px;color:var(--text3)">PDF, JPG, PNG up to 5MB</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('leaveModal')">Cancel</button>
+      <button class="btn btn-teal" onclick="submitLeave()">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD EDUCATOR MODAL -->
+<div class="modal-overlay" id="educatorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Educator</div>
+      <button class="modal-close" onclick="closeModal('educatorModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-control" placeholder="e.g. Nomsa"></div>
+        <div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-control" placeholder="e.g. Dlamini"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Department</label>
+          <select class="form-control"><option>Mathematics</option><option>Science</option><option>Languages</option><option>Social Studies</option><option>Arts</option><option>PE</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Grade(s)</label><input type="text" class="form-control" placeholder="e.g. Grade 10–12"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Employee ID</label><input type="text" class="form-control" placeholder="e.g. EDU-042"></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" placeholder="educator@school.ac.za"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('educatorModal')">Cancel</button>
+      <button class="btn btn-teal" onclick="closeModal('educatorModal');alert('Educator added successfully!')">Add Educator</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────
+const educators = [
+  { id:1, name:"Nomsa Dlamini", dept:"Mathematics", grade:"10–12", initials:"ND" },
+  { id:2, name:"Themba Khumalo", dept:"Science", grade:"8–10", initials:"TK" },
+  { id:3, name:"Fatima Hendricks", dept:"Languages", grade:"7–9", initials:"FH" },
+  { id:4, name:"Sipho Nkosi", dept:"Social Studies", grade:"10–12", initials:"SN" },
+  { id:5, name:"Lerato Molefe", dept:"Arts", grade:"7–12", initials:"LM" },
+  { id:6, name:"Johan van Wyk", dept:"Mathematics", grade:"7–9", initials:"JW" },
+  { id:7, name:"Zanele Mokoena", dept:"Science", grade:"10–12", initials:"ZM" },
+  { id:8, name:"Priya Naidoo", dept:"Languages", grade:"7–9", initials:"PN" },
+  { id:9, name:"Bongani Cele", dept:"PE", grade:"7–12", initials:"BC" },
+  { id:10, name:"Amahle Zulu", dept:"Social Studies", grade:"8–10", initials:"AZ" },
+  { id:11, name:"Reza Adams", dept:"Mathematics", grade:"8–10", initials:"RA" },
+  { id:12, name:"Siyabonga Ntuli", dept:"Science", grade:"7–9", initials:"SN" }
+];
+
+let attendance = {};
+const today = new Date();
+const todayStr = today.toISOString().split('T')[0];
+
+// Seed some attendance
+educators.forEach(e => {
+  const statuses = ['present','present','present','present','absent','late','present','present','leave','present'];
+  attendance[todayStr] = attendance[todayStr] || {};
+  attendance[todayStr][e.id] = { status: statuses[e.id % statuses.length], notes: '', time: e.id % 5 === 0 ? '' : '07:' + String(30 + e.id).padStart(2,'0') };
+});
+
+let leaveRequests = [
+  { id:1, educatorId:3, educatorName:"Fatima Hendricks", dept:"Languages", type:"Sick Leave", from:"2025-04-14", to:"2025-04-16", days:3, reason:"Flu – doctor's certificate attached.", doc:true, status:"Pending" },
+  { id:2, educatorId:4, educatorName:"Sipho Nkosi", dept:"Social Studies", type:"Official Duties", from:"2025-04-17", to:"2025-04-17", days:1, reason:"District curriculum workshop.", doc:false, status:"Pending" },
+  { id:3, educatorId:7, educatorName:"Zanele Mokoena", dept:"Science", type:"Family Responsibility", from:"2025-04-10", to:"2025-04-11", days:2, reason:"Child hospitalisation.", doc:true, status:"Pending" },
+  { id:4, educatorId:2, educatorName:"Themba Khumalo", dept:"Science", type:"Sick Leave", from:"2025-03-20", to:"2025-03-22", days:3, reason:"Back pain.", doc:true, status:"Approved" },
+  { id:5, educatorId:1, educatorName:"Nomsa Dlamini", dept:"Mathematics", type:"Annual Leave", from:"2025-03-28", to:"2025-03-28", days:1, reason:"Personal commitment.", doc:false, status:"Approved" },
+  { id:6, educatorId:9, educatorName:"Bongani Cele", dept:"PE", type:"Unpaid Leave", from:"2025-03-05", to:"2025-03-06", days:2, reason:"Personal emergency.", doc:false, status:"Rejected" },
+];
+
+const leaveBalances = { "Sick Leave":10, "Family Responsibility":3, "Annual Leave":15, "Official Duties":999 };
+const usedLeave = { "Sick Leave":4, "Family Responsibility":1, "Annual Leave":1, "Official Duties":0 };
+
+const deptData = [
+  { name:"Mathematics", total:8, absences:14, rate:8.9 },
+  { name:"Science", total:7, absences:23, rate:16.4 },
+  { name:"Languages", total:7, absences:9, rate:6.4 },
+  { name:"Social Studies", total:6, absences:7, rate:5.8 },
+  { name:"Arts", total:5, absences:5, rate:5.0 },
+  { name:"PE", total:4, absences:6, rate:7.5 },
+];
+
+let absenceData = {};
+educators.forEach(e => {
+  const base = [2,12,5,4,6,1,8,2,4,1,3,5];
+  absenceData[e.id] = base[e.id-1];
+});
+
+let calYear = today.getFullYear(), calMonth = today.getMonth();
+let reportTab = 'individual';
+let charts = {};
+
+// ─── INIT ────────────────────────────────────────────────────────────────
+window.onload = () => {
+  document.getElementById('todayDate').textContent = today.toLocaleDateString('en-ZA', { weekday:'short', day:'numeric', month:'long', year:'numeric' });
+  document.getElementById('todayDateCard').textContent = today.toLocaleDateString('en-ZA', { weekday:'long', day:'numeric', month:'long' });
+  const attDateEl = document.getElementById('attDate');
+  attDateEl.value = todayStr;
+  const lf = document.getElementById('leaveFrom'), lt = document.getElementById('leaveTo');
+  lf.value = todayStr; lt.value = todayStr;
+
+  populateEducatorSelects();
+  renderDashboardTable();
+  renderAttendance();
+  renderLeaveRequests();
+  renderLeaveBalances();
+  renderDeptOverview();
+  renderCalendar();
+  renderEducatorsTable();
+  renderMyLeave();
+  buildCharts();
+  document.getElementById('leaveCountBadge').textContent = leaveRequests.filter(l => l.status==='Pending').length;
+};
+
+function populateEducatorSelects() {
+  ['absenceEducator','leaveEducatorSel','reportEducator'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = (id === 'reportEducator' ? '<option value="">Select educator...</option>' : '<option value="">Select educator...</option>') +
+      educators.map(e => `<option value="${e.id}">${e.name} — ${e.dept}</option>`).join('');
+  });
+}
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────────
+function navigate(page, el) {
+  document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  const pEl = document.getElementById('page-' + page);
+  if (pEl) pEl.classList.add('active');
+  if (el) el.classList.add('active');
+
+  const titles = { dashboard:'Dashboard', attendance:'Daily Attendance', leave:'Leave Requests', reports:'Reports & Analytics', calendar:'Calendar', educators:'Educators', myleave:'My Leave', notifications:'Notifications' };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+
+  if (page === 'reports') { setTimeout(buildReportCharts, 100); }
+}
+
+// ─── ROLE ────────────────────────────────────────────────────────────────
+function switchRole(role) {
+  const names = { admin:['Principal Admin','Administrator','PA'], hod:['Sarah Motha','Head of Dept','SM'], educator:['Nomsa Dlamini','Educator','ND'] };
+  const [name, rl, init] = names[role];
+  document.getElementById('userName').textContent = name;
+  document.getElementById('userRoleLabel').textContent = rl;
+  document.getElementById('userAvatar').textContent = init;
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = role === 'educator' ? 'none' : 'flex');
+  if (role === 'educator') document.getElementById('adminLeaveField').style.display = 'none';
+  else document.getElementById('adminLeaveField').style.display = '';
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────
+function renderDashboardTable() {
+  const tbody = document.getElementById('todayAttTable');
+  const dayAtt = attendance[todayStr] || {};
+  tbody.innerHTML = educators.slice(0,8).map(e => {
+    const a = dayAtt[e.id] || { status:'present', notes:'', time:'07:30' };
+    const badges = { present:'badge-present', absent:'badge-absent', late:'badge-late', leave:'badge-leave' };
+    const labels = { present:'Present', absent:'Absent', late:'Late', leave:'On Leave' };
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div style="width:30px;height:30px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text2)">${e.initials}</div><div><div style="font-weight:500">${e.name}</div></div></div></td>
+      <td><span class="dept-chip">${e.dept}</span></td>
+      <td><span class="badge ${badges[a.status]}">${labels[a.status]}</span></td>
+      <td style="color:var(--text2);font-size:13px">${a.time || '—'}</td>
+      <td style="color:var(--text2);font-size:13px">${a.status === 'absent' ? 'Not reported' : a.status === 'leave' ? 'Approved leave' : '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderDeptOverview() {
+  const el = document.getElementById('deptOverview');
+  const maxAbs = Math.max(...deptData.map(d => d.absences));
+  el.innerHTML = deptData.map(d => `
+    <div style="margin-bottom:0.875rem">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+        <span style="font-weight:500">${d.name}</span>
+        <span style="color:var(--text2)">${d.absences} days — ${d.rate}%</span>
+      </div>
+      <div class="progress"><div class="progress-fill" style="width:${Math.round(d.absences/maxAbs*100)}%;background:${d.rate>12?'var(--red)':d.rate>8?'var(--amber)':'var(--teal)'}"></div></div>
+    </div>`).join('');
+}
+
+// ─── ATTENDANCE ───────────────────────────────────────────────────────────
+function renderAttendance() {
+  const date = document.getElementById('attDate').value || todayStr;
+  const dept = document.getElementById('attDeptFilter').value;
+  const dayAtt = attendance[date] || {};
+  let list = educators;
+  if (dept) list = list.filter(e => e.dept === dept);
+
+  document.getElementById('attList').innerHTML = list.map(e => {
+    const a = dayAtt[e.id] || { status: null, notes: '' };
+    return `<div class="att-row" id="attrow-${e.id}">
+      <div><div style="font-weight:500">${e.name}</div><div style="font-size:12px;color:var(--text2)">${e.grade}</div></div>
+      <div><span class="dept-chip">${e.dept}</span></div>
+      <div style="font-size:13px;color:var(--text2)">Gr ${e.grade}</div>
+      <div><button class="att-btn present ${a.status==='present'?'sel':''}" onclick="setAtt(${e.id},'present',this)">✓ Present</button></div>
+      <div><button class="att-btn absent ${a.status==='absent'?'sel':''}" onclick="setAtt(${e.id},'absent',this)">✗ Absent</button></div>
+      <div><button class="att-btn late ${a.status==='late'?'sel':''}" onclick="setAtt(${e.id},'late',this)">⏱ Late</button></div>
+      <div><button class="att-btn leave ${a.status==='leave'?'sel':''}" onclick="setAtt(${e.id},'leave',this)">✈ Leave</button></div>
+      <div><input type="text" class="form-control" style="padding:5px 8px;font-size:12px" placeholder="Notes..." value="${a.notes||''}" onchange="setNote(${e.id},this.value)"></div>
+    </div>`;
+  }).join('');
+}
+
+function setAtt(id, status, btn) {
+  const date = document.getElementById('attDate').value || todayStr;
+  attendance[date] = attendance[date] || {};
+  attendance[date][id] = attendance[date][id] || { notes: '' };
+  attendance[date][id].status = status;
+  attendance[date][id].time = new Date().toTimeString().slice(0,5);
+  const row = document.getElementById('attrow-' + id);
+  row.querySelectorAll('.att-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
+function setNote(id, val) {
+  const date = document.getElementById('attDate').value || todayStr;
+  attendance[date] = attendance[date] || {};
+  attendance[date][id] = attendance[date][id] || {};
+  attendance[date][id].notes = val;
+}
+
+function filterAttendance() { renderAttendance(); }
+
+function markAll(status) {
+  const date = document.getElementById('attDate').value || todayStr;
+  attendance[date] = attendance[date] || {};
+  educators.forEach(e => {
+    attendance[date][e.id] = attendance[date][e.id] || { notes: '' };
+    attendance[date][e.id].status = status;
+    attendance[date][e.id].time = new Date().toTimeString().slice(0,5);
+  });
+  renderAttendance();
+}
+
+function saveAttendance() {
+  renderDashboardTable();
+  alert('✓ Attendance saved successfully for ' + (document.getElementById('attDate').value || todayStr));
+}
+
+// ─── LEAVE ────────────────────────────────────────────────────────────────
+function renderLeaveRequests() {
+  const status = document.getElementById('leaveStatusFilter').value;
+  const dept = document.getElementById('leaveDeptFilter').value;
+  let reqs = leaveRequests;
+  if (status) reqs = reqs.filter(r => r.status === status);
+  if (dept) reqs = reqs.filter(r => r.dept === dept);
+  const badge = { Pending:'badge-pending', Approved:'badge-approved', Rejected:'badge-rejected' };
+
+  document.getElementById('leaveList').innerHTML = reqs.length === 0
+    ? `<div class="card"><div class="card-body" style="text-align:center;color:var(--text2);padding:2rem">No leave requests found.</div></div>`
+    : reqs.map(r => `
+    <div class="leave-card">
+      <div class="leave-card-top">
+        <div>
+          <div class="leave-type">${r.educatorName} — ${r.type}</div>
+          <div class="leave-meta">${r.dept} · ${r.from} to ${r.to} · ${r.days} day${r.days>1?'s':''}</div>
+          <div style="font-size:13px;color:var(--text2);margin-top:5px">${r.reason}</div>
+          ${r.doc ? '<div style="font-size:12px;color:var(--sky);margin-top:4px">📎 Supporting document attached</div>' : ''}
+        </div>
+        <span class="badge ${badge[r.status]}">${r.status}</span>
+      </div>
+      ${r.status === 'Pending' ? `<div class="leave-actions">
+        <button class="btn btn-success btn-sm" onclick="updateLeave(${r.id},'Approved')">✓ Approve</button>
+        <button class="btn btn-danger btn-sm" onclick="updateLeave(${r.id},'Rejected')">✗ Reject</button>
+      </div>` : ''}
+    </div>`).join('');
+}
+
+function updateLeave(id, status) {
+  const r = leaveRequests.find(l => l.id === id);
+  if (r) r.status = status;
+  renderLeaveRequests();
+  document.getElementById('leaveCountBadge').textContent = leaveRequests.filter(l => l.status==='Pending').length;
+}
+
+function renderLeaveBalances() {
+  const el = document.getElementById('leaveBalances');
+  el.innerHTML = Object.entries(leaveBalances).map(([type, total]) => {
+    const used = usedLeave[type] || 0;
+    const remain = total === 999 ? 'N/A' : total - used;
+    const pct = total === 999 ? 30 : Math.round((used/total)*100);
+    return `<div style="margin-bottom:1rem">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">
+        <span style="font-weight:500">${type}</span>
+        <span style="color:var(--text2)">${used}/${total === 999 ? '∞' : total} used</span>
+      </div>
+      <div class="balance-bar"><div class="balance-fill" style="width:${pct}%;background:${pct>80?'var(--red)':pct>50?'var(--amber)':'var(--teal)'}"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:2px">${remain === 'N/A' ? 'Unlimited' : remain + ' days remaining'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('myLeaveBalance').innerHTML = el.innerHTML;
+}
+
+function openLeaveModal() {
+  const lf = document.getElementById('leaveFrom'), lt = document.getElementById('leaveTo');
+  lf.value = todayStr; lt.value = todayStr;
+  document.getElementById('leaveModal').classList.add('open');
+}
+
+function submitLeave() {
+  const educatorId = parseInt(document.getElementById('leaveEducatorSel').value) || 1;
+  const educator = educators.find(e => e.id === educatorId) || educators[0];
+  const type = document.getElementById('leaveType').value;
+  const from = document.getElementById('leaveFrom').value;
+  const to = document.getElementById('leaveTo').value;
+  const reason = document.getElementById('leaveDesc').value || 'No reason provided.';
+  if (!from || !to) { alert('Please fill in the dates.'); return; }
+  const days = Math.max(1, Math.ceil((new Date(to)-new Date(from))/(1000*86400))+1);
+  leaveRequests.unshift({ id: Date.now(), educatorId: educator.id, educatorName: educator.name, dept: educator.dept, type, from, to, days, reason, doc: false, status: 'Pending' });
+  document.getElementById('leaveCountBadge').textContent = leaveRequests.filter(l => l.status==='Pending').length;
+  renderLeaveRequests(); renderMyLeave(); closeModal('leaveModal');
+  alert('Leave request submitted successfully. Awaiting approval.');
+}
+
+// ─── MY LEAVE ────────────────────────────────────────────────────────────
+function renderMyLeave() {
+  const myReqs = leaveRequests.filter(r => r.educatorId === 1);
+  const badge = { Pending:'badge-pending', Approved:'badge-approved', Rejected:'badge-rejected' };
+  document.getElementById('myLeaveTable').innerHTML = myReqs.map(r => `
+    <tr>
+      <td>${r.type}</td>
+      <td style="font-size:13px">${r.from}</td>
+      <td style="font-size:13px">${r.to}</td>
+      <td style="font-weight:500">${r.days}</td>
+      <td><span class="badge ${badge[r.status]}">${r.status}</span></td>
+    </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:1.5rem">No leave requests yet.</td></tr>';
+}
+
+// ─── REPORTS ─────────────────────────────────────────────────────────────
+function switchReportTab(tab, btn) {
+  reportTab = tab;
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['individual','department','monthly','patterns'].forEach(t => {
+    document.getElementById('report-'+t).style.display = t === tab ? '' : 'none';
+  });
+  if (tab !== 'individual') setTimeout(buildReportCharts, 100);
+}
+
+function renderIndividualReport() {
+  const id = parseInt(document.getElementById('reportEducator').value);
+  if (!id) { document.getElementById('individualReportContent').innerHTML = `<div class="card"><div class="card-body" style="text-align:center;color:var(--text2);padding:3rem">Select an educator to view their attendance report.</div></div>`; return; }
+  const e = educators.find(x => x.id === id);
+  const days = absenceData[id] || 0;
+  const rate = ((days/195)*100).toFixed(1);
+  const myLeave = leaveRequests.filter(r => r.educatorId === id && r.status === 'Approved');
+
+  document.getElementById('individualReportContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1rem">
+      <div class="metric" style="padding:1rem"><div class="metric-label">Days Absent</div><div class="metric-val" style="font-size:24px">${days}</div></div>
+      <div class="metric" style="padding:1rem"><div class="metric-label">Absence Rate</div><div class="metric-val" style="font-size:24px">${rate}%</div></div>
+      <div class="metric" style="padding:1rem"><div class="metric-label">Leave Days</div><div class="metric-val" style="font-size:24px">${myLeave.reduce((s,l)=>s+l.days,0)}</div></div>
+      <div class="metric" style="padding:1rem"><div class="metric-label">Incidents</div><div class="metric-val" style="font-size:24px">${Math.ceil(days/2)}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">${e.name} — Attendance History</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline btn-sm" onclick="exportPDF()">↓ PDF</button>
+          <button class="btn btn-outline btn-sm" onclick="exportExcel()">↓ Excel</button>
+        </div>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Date</th><th>Status</th><th>Reason</th><th>Notes</th><th>Verified</th></tr></thead>
+        <tbody>${myLeave.map(l => `<tr>
+          <td>${l.from}${l.from!==l.to?' → '+l.to:''}</td>
+          <td><span class="badge badge-leave">On Leave</span></td>
+          <td>${l.type}</td>
+          <td>${l.reason}</td>
+          <td style="color:var(--green)">✓ Doc attached</td>
+        </tr>`).join('')}
+        <tr><td>${todayStr}</td><td><span class="badge badge-present">Present</span></td><td>—</td><td>—</td><td style="color:var(--teal)">✓ GPS</td></tr>
+        </tbody>
+      </table></div>
+    </div>`;
+}
+
+function renderEducatorsTable() {
+  document.getElementById('educatorsTable').innerHTML = educators.map(e => {
+    const days = absenceData[e.id] || 0;
+    const rate = ((days/195)*100).toFixed(1);
+    const status = days > 10 ? 'Critical' : days > 6 ? 'High' : days > 3 ? 'Moderate' : 'Good';
+    const badge = { Critical:'badge-absent', High:'badge-late', Moderate:'badge-leave', Good:'badge-present' };
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div style="width:32px;height:32px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--text2)">${e.initials}</div><div><div style="font-weight:500">${e.name}</div><div style="font-size:12px;color:var(--text3)">Grade ${e.grade}</div></div></div></td>
+      <td><span class="dept-chip">${e.dept}</span></td>
+      <td style="color:var(--text2)">Gr ${e.grade}</td>
+      <td style="font-weight:600">${days}</td>
+      <td>${rate}%</td>
+      <td><span class="badge ${badge[status]}">${status}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="navigate('reports',null);document.getElementById('reportEducator').value=${e.id};renderIndividualReport()">View →</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── CALENDAR ────────────────────────────────────────────────────────────
+function renderCalendar() {
+  const label = new Date(calYear, calMonth, 1).toLocaleDateString('en-ZA', { month:'long', year:'numeric' });
+  document.getElementById('calMonthLabel').textContent = label;
+  const grid = document.getElementById('calGrid');
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const absentDays = [3,7,11,14,22,28];
+  const leaveDays = [4,5,15,16,17];
+  const holidays = [27];
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+
+  let html = days.map(d => `<div class="cal-header">${d}</div>`).join('');
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day other-month"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = d === today.getDate() && calMonth === today.getMonth() && calYear === today.getFullYear();
+    const cls = isToday ? 'today' : holidays.includes(d) ? 'holiday' : absentDays.includes(d) ? 'has-absent' : leaveDays.includes(d) ? 'has-leave' : '';
+    html += `<div class="cal-day ${cls}" title="${cls.includes('absent')?'Absences recorded':cls.includes('leave')?'Leave':cls.includes('holiday')?'Public holiday':''}">${d}</div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function changeMonth(dir) { calMonth += dir; if (calMonth > 11) { calMonth=0; calYear++; } if (calMonth < 0) { calMonth=11; calYear--; } renderCalendar(); }
+
+// ─── CHARTS ──────────────────────────────────────────────────────────────
+function buildCharts() {
+  const weekly = document.getElementById('weeklyChart');
+  if (weekly) {
+    charts.weekly = new Chart(weekly, { type:'bar', data: {
+      labels:['Mon','Tue','Wed','Thu','Fri'],
+      datasets:[
+        { label:'Absent', data:[5,2,3,2,4], backgroundColor:'rgba(239,68,68,0.7)', borderRadius:4 },
+        { label:'Late', data:[2,1,1,2,1], backgroundColor:'rgba(245,158,11,0.7)', borderRadius:4 },
+        { label:'Leave', data:[3,2,2,1,2], backgroundColor:'rgba(59,130,246,0.7)', borderRadius:4 }
+      ]
+    }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ font:{size:11} } } }, scales:{ x:{ grid:{display:false} }, y:{ beginAtZero:true, ticks:{stepSize:2} } } } });
+  }
+
+  const reason = document.getElementById('reasonChart');
+  if (reason) {
+    charts.reason = new Chart(reason, { type:'doughnut', data: {
+      labels:['Sick Leave','Family Resp.','Official Duties','Unexcused','Annual'],
+      datasets:[{ data:[45,18,12,8,17], backgroundColor:['#ef4444','#f59e0b','#3b82f6','#8b5cf6','#10b981'], borderWidth:0 }]
+    }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ font:{size:11}, padding:10 } } } } });
+  }
+}
+
+function buildReportCharts() {
+  if (reportTab === 'department') {
+    const el = document.getElementById('deptChart');
+    if (el && !el._built) {
+      el._built = true;
+      new Chart(el, { type:'bar', data: {
+        labels: deptData.map(d => d.name),
+        datasets:[{ label:'Absence Rate (%)', data: deptData.map(d => d.rate), backgroundColor: deptData.map(d => d.rate>12?'rgba(239,68,68,0.7)':d.rate>8?'rgba(245,158,11,0.7)':'rgba(0,180,160,0.7)'), borderRadius:6 }]
+      }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ x:{grid:{display:false}}, y:{beginAtZero:true, ticks:{callback:v=>v+'%'}} } } });
+      renderDeptReport();
+    }
+  } else if (reportTab === 'monthly') {
+    const el = document.getElementById('monthlyChart');
+    if (el && !el._built) {
+      el._built = true;
+      new Chart(el, { type:'line', data: {
+        labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'],
+        datasets:[{ label:'Absence Rate %', data:[4.2,5.1,8.3,6.7,5.9,7.2,9.1,5.4,4.8,3.9], borderColor:'#0f1f3d', backgroundColor:'rgba(15,31,61,0.05)', fill:true, tension:0.4, pointBackgroundColor:'#0f1f3d', pointRadius:4 }]
+      }, options:{ responsive:true, maintainAspectRatio:false, scales:{ x:{grid:{display:false}}, y:{beginAtZero:true, ticks:{callback:v=>v+'%'}} } } });
+      renderTermSummary();
+    }
+  } else if (reportTab === 'patterns') {
+    const el = document.getElementById('dowChart');
+    if (el && !el._built) {
+      el._built = true;
+      new Chart(el, { type:'bar', data: {
+        labels:['Monday','Tuesday','Wednesday','Thursday','Friday'],
+        datasets:[{ label:'Avg absences', data:[6.8,3.2,4.1,3.6,4.9], backgroundColor:['rgba(239,68,68,0.8)','rgba(0,180,160,0.7)','rgba(0,180,160,0.7)','rgba(0,180,160,0.7)','rgba(245,158,11,0.7)'], borderRadius:6 }]
+      }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ x:{grid:{display:false}}, y:{beginAtZero:true} } } });
+      renderFrequentAbsentees();
+    }
+  }
+}
+
+function renderDeptReport() {
+  document.getElementById('deptReportTable').innerHTML = deptData.map(d => {
+    const badge = d.rate>12?'badge-absent':d.rate>8?'badge-late':'badge-present';
+    const label = d.rate>12?'Critical':d.rate>8?'Elevated':'Normal';
+    return `<tr><td style="font-weight:500">${d.name}</td><td>${d.total}</td><td>${d.absences}</td><td>${(d.absences/d.total).toFixed(1)}</td><td>${d.rate}%</td><td><span class="badge ${badge}">${label}</span></td></tr>`;
+  }).join('');
+}
+
+function renderTermSummary() {
+  document.getElementById('termSummary').innerHTML = `
+    <div class="report-box"><div class="report-box-title">Term 1</div><div style="font-size:13px;color:var(--text2)">Total absences: 47 · Rate: 5.7%</div></div>
+    <div class="report-box"><div class="report-box-title">Term 2 (Current)</div><div style="font-size:13px;color:var(--text2)">Total absences: 39 · Rate: 6.2%</div></div>
+    <div class="report-box"><div class="report-box-title">Annual Target</div><div style="font-size:13px;color:var(--green)">≤5% per term</div></div>
+    <div class="progress" style="margin-top:0.5rem"><div class="progress-fill" style="width:62%;background:var(--amber)"></div></div>
+    <div style="font-size:12px;color:var(--text2);margin-top:4px">62% above target — review recommended</div>`;
+}
+
+function renderFrequentAbsentees() {
+  const top = educators.map(e => ({ ...e, days: absenceData[e.id]||0 })).sort((a,b) => b.days-a.days).slice(0,5);
+  document.getElementById('frequentAbsentees').innerHTML = top.map(e => `
+    <div class="insight-row">
+      <div><div style="font-size:13px;font-weight:500">${e.name}</div><div style="font-size:12px;color:var(--text2)">${e.dept}</div></div>
+      <div style="text-align:right"><div style="font-size:15px;font-weight:600;color:${e.days>10?'var(--red)':'var(--text)'}">${e.days}</div><div style="font-size:11px;color:var(--text3)">days</div></div>
+    </div>`).join('');
+}
+
+function updateWeeklyChart(period) {
+  if (!charts.weekly) return;
+  const data = {
+    'This Week': [[5,2,3,2,4],[2,1,1,2,1],[3,2,2,1,2]],
+    'Last Week': [[3,4,2,3,2],[1,2,0,1,2],[2,1,3,2,1]],
+    'This Month': [[4,3,3,2,3],[1,1,1,1,2],[2,2,2,2,2]]
+  };
+  const d = data[period] || data['This Week'];
+  charts.weekly.data.datasets[0].data = d[0];
+  charts.weekly.data.datasets[1].data = d[1];
+  charts.weekly.data.datasets[2].data = d[2];
+  charts.weekly.update();
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────
+function toggleNotifPanel() { document.getElementById('notifPanel').classList.toggle('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openAddEducatorModal() { document.getElementById('educatorModal').classList.add('open'); }
+function exportPDF() { alert('PDF export: In a production app, this would generate and download a formatted PDF report.'); }
+function exportExcel() { alert('Excel export: In a production app, this would generate and download an .xlsx report.'); }
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+</script>
+</body>
+</html>
